@@ -2452,9 +2452,7 @@ function renderAS332Ribbon(){
       selected=a.reg;
       const pos=state[a.reg]?.last;
       const pane=panes.find(p=>p.follow===a.reg)||panes[0];
-      // Ne pas recentrer HB-ZIP sur l'ancienne position NSE de juillet.
-      const usable=pos && Number.isFinite(+pos.lat) && Number.isFinite(+pos.lon) &&
-        !(a.reg==="HB-ZIP" && minsAgo(pos.fix_time)>1440);
+      const usable=pos && Number.isFinite(+pos.lat) && Number.isFinite(+pos.lon);
       if(pane && usable){
         pane.follow=a.reg;viewFollow[pane.i]=a.reg;pane.moved=false;pane.fitted=false;pane.btn.hidden=true;
         pane.map.setView([+pos.lat,+pos.lon],11,{animate:false});saveView();
@@ -2548,15 +2546,6 @@ function render(ps){
         if(p.markers[a.reg]){ p.markers[a.reg].remove(); delete p.markers[a.reg]; }
         if(p.trails[a.reg]){ p.trails[a.reg].remove(); delete p.trails[a.reg]; }
         if(p.predicts[a.reg]){ p.predicts[a.reg].remove(); delete p.predicts[a.reg]; }
-        renderNav(p,a.reg,null,null);
-        continue;
-      }
-      // HB-ZIP : ne pas placer sur la carte la position NSE historique du 28/07/2026.
-      // Les autres appareils ne sont pas affectes ; une position recente le fera reapparaitre.
-      if(a.reg==="HB-ZIP" && (!last || minsAgo(last.fix_time)>1440)){
-        if(p.markers[a.reg]){p.markers[a.reg].remove();delete p.markers[a.reg];}
-        if(p.trails[a.reg]){p.trails[a.reg].remove();delete p.trails[a.reg];}
-        if(p.predicts[a.reg]){p.predicts[a.reg].remove();delete p.predicts[a.reg];}
         renderNav(p,a.reg,null,null);
         continue;
       }
