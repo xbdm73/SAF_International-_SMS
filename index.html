@@ -905,7 +905,7 @@ body.granted:has(#grid.orbitview):not(.docs-open) .tools{margin:0 12px 8px;posit
    par un proxy Netlify (_redirects du dépôt SAF-Portail). Même origine = même session Supabase :
    une seule connexion, sur le portail, ouvre tous les blocs du même projet Supabase. */
 const SAF_SMS_URL = '/sms/';
-const SAF_SMS_HOME = SAF_SMS_URL + 'index.html';
+const SAF_SMS_HOME = SAF_SMS_URL + 'accueil';   /* pas index.html : 301 « pretty URLs » vers « / » = retour au portail (08.12.2026) */
 
 const SAF_SYSTEMS = [
   { id:'docs', color:'#3fa58e', icon:'notes',
