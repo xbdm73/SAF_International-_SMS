@@ -6636,6 +6636,8 @@ if(typeof THREE==='undefined'){
       }
       var r=await client.auth.getSession(), ses=r&&r.data&&r.data.session;
       if(!ses||!ses.user) return lock('Connectez-vous au SMS avec un compte administrateur ou éditeur.');
+      // Écran du bureau (11.12.2026) : consultation, l'outil travaille sur un fichier local, rien n'est enregistré
+      if(String(ses.user.email||'').toLowerCase()==='ecran@saf-helico.com') return unlock();
       var role=await client.rpc('portal_role');
       if(role.error) throw role.error;
       role=String(role.data||'').toLowerCase();

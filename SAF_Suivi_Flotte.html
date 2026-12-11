@@ -2686,6 +2686,8 @@ async function boot(){
     const r=await sb.from("user_roles").select("role").ilike("user_email",String(session.user.email||"").trim()).limit(1);
     if(r.data&&r.data[0]&&r.data[0].role) role=String(r.data[0].role).toLowerCase();
   }catch(e){}
+  // Écran du bureau (11.12.2026) : rôle « authority » côté SMS, consultation seule ici comme un reader
+  if(String(session.user.email||"").toLowerCase()==="ecran@saf-helico.com") role="reader";
   if(!["admin","editor","reader"].includes(role)){ gate("Le suivi flotte n'est pas ouvert à ce compte."); return; }
   subscribeFleetPositions();
   restartCycle();
