@@ -1,5 +1,6 @@
 /* =====================================================================
    saf-demo.js — Compte démo SAF (demo@saf-helico.com) — 25.11.2026
+   + écran du bureau (ecran@saf-helico.com), même bac à sable sans bandeau — 11.12.2026
    ---------------------------------------------------------------------
    À charger dans chaque page du SMS, juste APRÈS le bloc « saf-mfa-gate »
    et AVANT tout appel à supabase.createClient :
@@ -22,6 +23,8 @@
   window.__safDemoLoaded = true;
 
   var DEMO_EMAIL  = 'demo@saf-helico.com';
+  var SCREEN_EMAIL = 'ecran@saf-helico.com';                   // écran du bureau (11.12.2026) : même bac à sable, sans bandeau
+  var DEMO_EMAILS = [DEMO_EMAIL, SCREEN_EMAIL];
   var UI_ROLE     = 'editor';                                   // rôle affiché dans les pages du SMS
   var STORAGE_KEY = 'sb-qaqehmxoehcvzcojcqkm-auth-token';       // session partagée avec le portail
 
@@ -40,7 +43,7 @@
       return c && c.user && c.user.email ? String(c.user.email).toLowerCase() : '';
     } catch (e) { return ''; }
   }
-  function isDemo() { return sessionEmail() === DEMO_EMAIL; }
+  function isDemo() { return DEMO_EMAILS.indexOf(sessionEmail()) >= 0; }
   window.safIsDemo = isDemo;
 
   /* ── Bandeau et message ─────────────────────────────────────────── */
@@ -55,7 +58,7 @@
     (document.head || document.documentElement).appendChild(st);
   }
   function showBar() {
-    if (!isDemo() || !document.body || document.getElementById('saf-demo-bar')) return;
+    if (!isDemo() || sessionEmail() === SCREEN_EMAIL || !document.body || document.getElementById('saf-demo-bar')) return;
     ensureStyle();
     var b = document.createElement('div'); b.id = 'saf-demo-bar'; b.setAttribute('role', 'status');
     b.textContent = 'Mode démo — consultation complète ; les modifications sont simulées et ne sont pas enregistrées. / Demo mode — changes are not saved.';
@@ -70,6 +73,16 @@
     el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(function () { el.style.display = 'none'; }, 4200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showBar); else showBar();
+  /* Écran du bureau : le badge du rôle « authority » est renommé (pas d'OFAC à l'écran). */
+  function screenBadge() {
+    if (sessionEmail() !== SCREEN_EMAIL) return;
+    var tick = function () {
+      var bd = document.getElementById('saf-role-badge');
+      if (bd && bd.textContent && bd.textContent.indexOf('ÉCRAN') < 0) bd.textContent = 'ÉCRAN BUREAU — LECTURE SEULE';
+    };
+    var n = 0, t = setInterval(function () { tick(); if (++n > 40) clearInterval(t); }, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', screenBadge); else screenBadge();
   window.addEventListener('storage', function (e) { if (e.key === STORAGE_KEY) showBar(); });
 
   /* ── Bac à sable autour du client Supabase ──────────────────────── */
@@ -131,7 +144,8 @@
       }
       if (k === 'rpc') return function (name) {
         if (isDemo()) {
-          if (name === 'portal_role') return Promise.resolve(ok(UI_ROLE));
+          // Écran du bureau : vrai rôle « authority » (lecture intégrale, aucun bouton d'écriture).
+          if (name === 'portal_role' && sessionEmail() !== SCREEN_EMAIL) return Promise.resolve(ok(UI_ROLE));
           if (RPC_SIMULATED[name]) { notice(); return Promise.resolve(ok(null)); }
         }
         return t.rpc.apply(t, arguments);
@@ -158,7 +172,7 @@
     var gate = window.safMfaGate;
     window.safMfaGate = async function (db, session) {
       var em = session && session.user && session.user.email ? String(session.user.email).toLowerCase() : '';
-      if (em === DEMO_EMAIL || (!em && isDemo())) {
+      if (DEMO_EMAILS.indexOf(em) >= 0 || (!em && isDemo())) {
         try { var r = await db.auth.getSession(); if (r && r.data && r.data.session) return r.data.session; } catch (e) {}
         return session;
       }
